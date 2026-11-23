@@ -173,7 +173,7 @@ export default function BookingDrawer({
                   </select>
                 </div>
 
-                <button type="submit" className="auth-pill-btn w-full mt-2">
+                <button type="submit" className="mt-2 w-full rounded-full bg-[#D95A1A] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-orange-900/30 transition hover:-translate-y-0.5 hover:bg-[#B8430E] disabled:cursor-not-allowed disabled:opacity-60">
                   Confirmar Agendamento de Visita
                 </button>
               </div>
@@ -304,7 +304,7 @@ export default function BookingDrawer({
 
                 <button
                   type="submit"
-                  className="auth-pill-btn w-full flex items-center justify-center gap-2"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#D95A1A] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-orange-900/30 transition hover:-translate-y-0.5 hover:bg-[#B8430E] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <span>Pagar {grandTotal.toLocaleString("pt-MZ")} MT via {paymentMethod === "mpesa" ? "M-Pesa" : "e-Mola"}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -340,7 +340,7 @@ export default function BookingDrawer({
             </div>
             <button
               type="button"
-              className="auth-pill-btn w-full mt-2"
+              className="mt-2 w-full rounded-full bg-[#D95A1A] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-orange-900/30 transition hover:-translate-y-0.5 hover:bg-[#B8430E] disabled:cursor-not-allowed disabled:opacity-60"
               onClick={onClose}
             >
               Concluir & Ver Reservas

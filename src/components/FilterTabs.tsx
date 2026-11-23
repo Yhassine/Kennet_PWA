@@ -1,6 +1,6 @@
 import { CATEGORIES, PROVINCES } from "../data/accommodations";
 import type { CategoryId } from "../types/guest";
-import { MapPin, Calendar, Home as HomeIcon } from "lucide-react";
+import { MapPin, Calendar, Home as HomeIcon, ChevronDown } from "lucide-react";
 
 interface FilterTabsProps {
   selectedCategory: CategoryId;
@@ -76,7 +76,7 @@ export default function FilterTabs({
               </option>
             ))}
           </select>
-          <span className="text-[10px] text-neutral-400 absolute right-2.5 pointer-events-none">▼</span>
+          <ChevronDown className="w-3.5 h-3.5 text-neutral-400 absolute right-2.5 pointer-events-none" />
         </div>
 
         {/* Categories Pills */}

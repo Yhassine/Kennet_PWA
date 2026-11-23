@@ -1,9 +1,10 @@
-export type CategoryId = 'all' | 'arrendamento' | 'pensao' | 'residencial' | 'praia' | 'boutique';
+export type CategoryId = 'all' | 'arrendamento' | 'pensao' | 'residencial' | 'praia' | 'boutique' | 'eco';
 
 export interface Category {
   id: CategoryId;
   label: string;
-  icon: string;
+  iconName?: string;
+  icon?: string;
 }
 
 export interface Province {
@@ -73,6 +74,7 @@ export interface Booking {
 export interface GuestUser {
   username: string;
   name: string;
+  nome?: string;
   cell: string;
   clientCode: string;
   role: 'guest';

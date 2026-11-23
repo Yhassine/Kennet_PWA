@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import Header from "./components/Header";
-import BottomNav, { type NavTab } from "./components/BottomNav";
-import FilterTabs from "./components/FilterTabs";
+import BottomNav from "./components/BottomNav";
 import AccommodationModal from "./components/AccommodationModal";
 import BookingDrawer from "./components/BookingDrawer";
+import VisitModal from "./components/VisitModal";
 import MapView from "./components/MapView";
 import InstallPwaBanner from "./components/InstallPwaBanner";
 
@@ -58,24 +58,24 @@ export default function App() {
   };
 
   // Navigation tab
-  const [currentTab, setCurrentTab] = useState<NavTab>("explore");
+  const [currentTab, setCurrentTab] = useState<"explore" | "map" | "saved" | "bookings" | "profile">("explore");
 
   // Filters state
-  const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<CategoryId>("all");
   const [selectedProvince, setSelectedProvince] = useState<string>("all");
+  const [searchBairro, setSearchBairro] = useState<string>("all");
   const [rentalFilter, setRentalFilter] = useState<"all" | "monthly" | "daily">("all");
 
   // Saved / Favorites
-  const [savedIds, setSavedIds] = useState<string[]>(["acc-1", "acc-4"]);
+  const [savedIds, setSavedIds] = useState<string[]>(["acc-7", "acc-1"]);
 
   // Bookings / Scheduled Visits
   const [bookings, setBookings] = useState<Booking[]>([
     {
       id: "RES-10441",
-      accommodationId: "acc-4",
+      accommodationId: "acc-1",
       accommodationTitle: "Pensão Central Baixa Maputo",
-      accommodationImage: "https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=800&q=80",
+      accommodationImage: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80",
       city: "Baixa",
       province: "maputo_cidade",
       startDate: "2026-11-20",
@@ -92,6 +92,7 @@ export default function App() {
   // Modals & Drawers
   const [selectedAccommodation, setSelectedAccommodation] = useState<Accommodation | null>(null);
   const [bookingAccommodation, setBookingAccommodation] = useState<Accommodation | null>(null);
+  const [visitAccommodation, setVisitAccommodation] = useState<Accommodation | null>(null);
 
   const handleToggleSave = (id: string) => {
     setSavedIds((prev) =>
@@ -103,6 +104,12 @@ export default function App() {
     setBookings((prev) => [newBooking, ...prev]);
     setBookingAccommodation(null);
     setSelectedAccommodation(null);
+    setCurrentTab("bookings");
+  };
+
+  const handleVisitSuccess = (newBooking: Booking) => {
+    setBookings((prev) => [newBooking, ...prev]);
+    setVisitAccommodation(null);
     setCurrentTab("bookings");
   };
 
@@ -126,14 +133,12 @@ export default function App() {
       return false;
     }
 
-    // Search query
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const matchTitle = acc.title.toLowerCase().includes(q);
-      const matchCity = acc.city.toLowerCase().includes(q);
-      const matchAddress = acc.address.toLowerCase().includes(q);
-      const matchTypology = acc.typology.toLowerCase().includes(q);
-      if (!matchTitle && !matchCity && !matchAddress && !matchTypology) {
+    // Bairro / Zona filter
+    if (searchBairro !== "all") {
+      const bLower = searchBairro.toLowerCase();
+      const matchCity = acc.city.toLowerCase().includes(bLower);
+      const matchAddress = acc.address.toLowerCase().includes(bLower);
+      if (!matchCity && !matchAddress) {
         return false;
       }
     }
@@ -155,33 +160,18 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0A0B0D] text-white flex flex-col pb-20">
+    <div className={`min-h-screen bg-[#F6F8FA] text-slate-900 flex flex-col ${currentTab === "map" ? "h-screen overflow-hidden" : "pb-20 sm:pb-24"}`}>
       {logoutError && (
         <p role="alert" className="fixed top-3 left-3 right-3 z-50 rounded-lg border border-red-500/60 bg-red-950/90 p-3 text-center text-sm text-red-200">
           {logoutError}
         </p>
       )}
-      {/* Install PWA Prompt Banner */}
-      <InstallPwaBanner />
 
       {/* Main Header */}
-      <Header
-        user={currentUser}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-      />
+      <Header user={currentUser} onLogout={() => void handleLogout()} />
 
-      {/* Filter Tabs (only on Explore and Map views) */}
-      {(currentTab === "explore" || currentTab === "map") && (
-        <FilterTabs
-          selectedCategory={selectedCategory}
-          onSelectCategory={setSelectedCategory}
-          selectedProvince={selectedProvince}
-          onSelectProvince={setSelectedProvince}
-          rentalFilter={rentalFilter}
-          onSelectRentalFilter={setRentalFilter}
-        />
-      )}
+      {/* Install PWA Prompt Banner */}
+      <InstallPwaBanner />
 
       {/* Views Router */}
       <main className="flex-1">
@@ -191,6 +181,16 @@ export default function App() {
             savedIds={savedIds}
             onToggleSave={handleToggleSave}
             onSelectAccommodation={setSelectedAccommodation}
+            onStartVisit={(acc) => setVisitAccommodation(acc)}
+            onStartBooking={(acc) => setBookingAccommodation(acc)}
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+            selectedProvince={selectedProvince}
+            onSelectProvince={setSelectedProvince}
+            rentalFilter={rentalFilter}
+            onSelectRentalFilter={setRentalFilter}
+            searchBairro={searchBairro}
+            onSelectBairro={setSearchBairro}
           />
         )}
 
@@ -198,6 +198,8 @@ export default function App() {
           <MapView
             accommodations={filteredAccommodations}
             onSelectAccommodation={setSelectedAccommodation}
+            onStartBooking={(acc) => setBookingAccommodation(acc)}
+            onStartVisit={(acc) => setVisitAccommodation(acc)}
           />
         )}
 
@@ -235,6 +237,10 @@ export default function App() {
             setSelectedAccommodation(null);
             setBookingAccommodation(acc);
           }}
+          onStartVisit={(acc) => {
+            setSelectedAccommodation(null);
+            setVisitAccommodation(acc);
+          }}
         />
       )}
 
@@ -245,6 +251,16 @@ export default function App() {
           user={currentUser}
           onClose={() => setBookingAccommodation(null)}
           onBookingSuccess={handleBookingSuccess}
+        />
+      )}
+
+      {/* Visit Schedule Modal */}
+      {visitAccommodation && (
+        <VisitModal
+          accommodation={visitAccommodation}
+          user={currentUser}
+          onClose={() => setVisitAccommodation(null)}
+          onConfirmVisit={handleVisitSuccess}
         />
       )}
 

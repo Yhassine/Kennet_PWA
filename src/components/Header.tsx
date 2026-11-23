@@ -1,80 +1,83 @@
-import { Search, SlidersHorizontal, Bell } from "lucide-react";
+import { Bell, LogOut } from "lucide-react";
 import type { GuestUser } from "../types/guest";
 
 interface HeaderProps {
   user: GuestUser;
-  searchQuery: string;
-  onSearchChange: (q: string) => void;
-  onOpenFilters?: () => void;
+  onLogout: () => void;
 }
 
-export default function Header({
-  user,
-  searchQuery,
-  onSearchChange,
-  onOpenFilters,
-}: HeaderProps) {
+export default function Header({ user, onLogout }: HeaderProps) {
+  const userName = user.name || user.nome || "Armando Mondlane";
+  const userInitials =
+    userName
+      .split(" ")
+      .map((n) => n[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase() || "AM";
+
   return (
-    <header className="sticky top-0 z-30 bg-[#0A0B0D]/90 backdrop-blur-md border-b border-white/10 px-4 pt-3 pb-3">
-      {/* Top Bar: Brand, Client Code & Notifications */}
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#D95A1A] to-[#B8430E] flex items-center justify-center font-['Bebas_Neue'] text-xl text-white shadow-lg shadow-[#D95A1A]/30">
-            K
-          </div>
-          <div>
-            <span className="font-['Bebas_Neue'] text-2xl tracking-wider text-white">
-              KENNET
-            </span>
-            <span className="text-[10px] font-semibold text-[#D95A1A] block -mt-1 tracking-wider uppercase">
-              Hóspedes & Estadias
-            </span>
-          </div>
+    <header className="main-header sticky top-0 z-40 bg-[#0F141C]/95 backdrop-blur-md border-b border-white/10 px-4 md:px-8 py-2.5 flex items-center justify-between shadow-md">
+      {/* Brand logo & tagline */}
+      <div className="brand-wrapper flex items-center gap-3 shrink-0">
+        <div className="brand-logo-icon w-9 h-9 rounded-lg bg-gradient-to-br from-[#D95A1A] to-[#BF4C12] flex items-center justify-center font-['Bebas_Neue'] text-2xl text-white font-bold shadow-md shadow-[#D95A1A]/30 shrink-0">
+          K
         </div>
-
-        <div className="flex items-center gap-2">
-          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-neutral-300">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="font-mono text-[11px] font-semibold">{user.clientCode}</span>
+        <div>
+          <div className="brand-name font-['Bebas_Neue'] text-2xl tracking-wider text-white leading-none">
+            KENNET<span className="text-[#D95A1A]">APP</span>
           </div>
-
-          <button
-            type="button"
-            className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-neutral-300 hover:text-white"
-            aria-label="Notificações"
-          >
-            <Bell className="w-4 h-4" />
-          </button>
-
-          <div className="w-8 h-8 rounded-full bg-[#D95A1A] flex items-center justify-center text-white font-bold text-xs shadow-md">
-            {user.avatar || "AM"}
+          <div className="brand-tagline text-[9px] uppercase font-semibold text-[#C99868] tracking-widest leading-none mt-1 hidden sm:block">
+            Hóspedes & Estadias • Moçambique
           </div>
         </div>
       </div>
 
-      {/* Search Input Bar with Filter Button */}
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1 flex items-center">
-          <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 pointer-events-none" />
-          <input
-            type="text"
-            className="w-full bg-white/5 border border-white/10 rounded-full pl-10 pr-4 py-2 text-sm text-white placeholder-neutral-400 focus:outline-none focus:border-[#D95A1A] transition-all"
-            placeholder="Pesquisar vivenda, pensão ou bairro (ex: Polana, Tofo)..."
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-          />
+      {/* Header Right: Client Code, Notification Bell, User Badge & Logout */}
+      <div className="header-right flex items-center gap-2.5 sm:gap-3 shrink-0">
+        {/* Client Code Pill */}
+        {user.clientCode && (
+          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-neutral-300">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="font-mono text-[11px] font-semibold">{user.clientCode}</span>
+          </div>
+        )}
+
+        {/* Notification Bell */}
+        <button
+          type="button"
+          className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-neutral-300 hover:text-white transition-colors cursor-pointer"
+          aria-label="Notificações"
+          title="Notificações Kennet"
+        >
+          <Bell className="w-4 h-4" />
+        </button>
+
+        {/* User Badge */}
+        <div className="user-badge flex items-center gap-2">
+          <div className="user-avatar w-8 h-8 rounded-full bg-[#18202A] border-2 border-[#D95A1A] flex items-center justify-center font-bold text-white text-xs shrink-0">
+            {userInitials}
+          </div>
+          <div className="hidden lg:block text-left text-xs leading-tight">
+            <strong className="block text-white truncate max-w-[170px]">
+              {userName}
+            </strong>
+            <span className="text-[10px] text-emerald-400 font-semibold block">
+              Online
+            </span>
+          </div>
         </div>
 
-        {onOpenFilters && (
-          <button
-            type="button"
-            className="p-2.5 rounded-full bg-white/5 border border-white/10 text-neutral-300 hover:text-white hover:border-[#D95A1A] transition-all"
-            onClick={onOpenFilters}
-            aria-label="Filtros avançados"
-          >
-            <SlidersHorizontal className="w-4 h-4 text-[#D95A1A]" />
-          </button>
-        )}
+        {/* Logout Button */}
+        <button
+          type="button"
+          onClick={onLogout}
+          className="btn-logout bg-white/5 hover:bg-red-950/40 border border-white/15 hover:border-red-500/50 text-neutral-300 hover:text-red-300 text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
+          title="Terminar Sessão Kennet"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Sair</span>
+        </button>
       </div>
     </header>
   );
