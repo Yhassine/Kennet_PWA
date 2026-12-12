@@ -18,6 +18,7 @@ import { ACCOMMODATIONS } from "./data/accommodations";
 import type { Accommodation, Booking, CategoryId, GuestUser } from "./types/guest";
 import { supabase } from "./lib/supabaseClient";
 import { toGuestUser } from "./lib/guestUser";
+import { getRejectedGuestRoleMessage, isGuestRole } from "./lib/authz";
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<GuestUser | null>(null);
@@ -45,10 +46,10 @@ export default function App() {
 
     const run = (async () => {
       const metaRole = user.user_metadata?.tipo_usuario;
-      if (typeof metaRole === "string" && metaRole !== "hospede") {
+      if (typeof metaRole === "string" && !isGuestRole(metaRole)) {
         await supabase.auth.signOut().catch(() => undefined);
         setCurrentUser(null);
-        setAuthNotice("Esta aplicação é exclusiva para hóspedes. Use o Portal de Parceiros para aceder à sua conta.");
+        setAuthNotice(getRejectedGuestRoleMessage());
         return;
       }
 
@@ -61,10 +62,10 @@ export default function App() {
           .maybeSingle();
 
         if (data) {
-          if (data.tipo_usuario && data.tipo_usuario !== "hospede") {
+          if (data.tipo_usuario && !isGuestRole(data.tipo_usuario)) {
             await supabase.auth.signOut().catch(() => undefined);
             setCurrentUser(null);
-            setAuthNotice("Esta aplicação é exclusiva para hóspedes. Use o Portal de Parceiros para aceder à sua conta.");
+            setAuthNotice(getRejectedGuestRoleMessage());
             return;
           }
           profileName = typeof data.nome === "string" ? data.nome : null;

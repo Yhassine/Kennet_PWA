@@ -21,6 +21,7 @@ import {
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabaseClient";
 import LegalDocsModal, { type LegalDocType } from "../components/LegalDocsModal";
+import { getRejectedGuestRoleMessage, isGuestRole } from "../lib/authz";
 
 interface GuestAuthViewProps {
   onLoginSuccess: (user: SupabaseUser) => Promise<void> | void;
@@ -108,9 +109,9 @@ export default function GuestAuthView({
         return;
       }
       const metaRole = data.user.user_metadata?.tipo_usuario;
-      if (typeof metaRole === "string" && metaRole !== "hospede") {
+      if (typeof metaRole === "string" && !isGuestRole(metaRole)) {
         await supabase.auth.signOut().catch(() => undefined);
-        setAuthError("Esta aplicação é exclusiva para hóspedes. Use o Portal de Parceiros para aceder à sua conta.");
+        setAuthError(getRejectedGuestRoleMessage());
         return;
       }
       await onLoginSuccess(data.user);
