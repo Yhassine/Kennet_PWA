@@ -137,13 +137,18 @@ export function checkPasswordStrength(password: string): PasswordStrengthResult 
     };
   }
 
+  const hasMinLength = password.length >= 8;
+  const hasLetter = /[A-Za-z]/.test(password);
+  const hasNumber = /\d/.test(password);
+  const isValid = hasMinLength && hasLetter && hasNumber;
+
   let score = 0;
-  if (password.length >= 8) score++;
+  if (hasMinLength) score++;
   if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score++;
-  if (/\d/.test(password)) score++;
+  if (hasNumber) score++;
   if (/[^A-Za-z0-9]/.test(password)) score++;
 
-  if (score <= 1) {
+  if (!isValid || score <= 1) {
     return {
       score: 1,
       label: "Fraca",

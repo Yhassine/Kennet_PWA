@@ -1,5 +1,5 @@
 // Kennet Guest PWA Service Worker (Self-clearing dev updater)
-self.addEventListener('install', (event) => {
+self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
@@ -13,7 +13,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-self.addEventListener('fetch', (event) => {
+self.addEventListener('fetch', () => {
   // Always fetch directly from network in development
   return;
 });

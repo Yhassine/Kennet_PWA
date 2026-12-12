@@ -1,5 +1,7 @@
-import { User, Phone, ShieldCheck, LogOut, Sparkles, MapPin, ExternalLink } from "lucide-react";
+import { useState } from "react";
+import { User, Phone, ShieldCheck, LogOut, Sparkles, MapPin, ExternalLink, KeyRound } from "lucide-react";
 import type { GuestUser } from "../types/guest";
+import ChangePasswordModal from "../components/ChangePasswordModal";
 
 interface ProfileViewProps {
   user: GuestUser;
@@ -7,6 +9,7 @@ interface ProfileViewProps {
 }
 
 export default function ProfileView({ user, onLogout }: ProfileViewProps) {
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   return (
     <div className="px-4 py-8 max-w-2xl mx-auto space-y-6">
       {/* User Hero Card */}
@@ -72,6 +75,27 @@ export default function ProfileView({ user, onLogout }: ProfileViewProps) {
         </div>
       </div>
 
+      {/* Segurança da Conta */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h4 className="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+            <KeyRound className="w-4 h-4 text-[#D95A1A]" />
+            <span>Segurança da Conta</span>
+          </h4>
+          <p className="text-xs text-slate-500 mt-1">
+            Altere a sua palavra-passe regularmente para manter a conta protegida.
+          </p>
+        </div>
+        <button
+          type="button"
+          id="guest-open-change-password-btn"
+          onClick={() => setIsChangePasswordOpen(true)}
+          className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white shrink-0 transition-colors cursor-pointer"
+        >
+          Alterar palavra-passe
+        </button>
+      </div>
+
       {/* Portal Senhorios Banner */}
       <div className="bg-gradient-to-r from-[#0F141C] to-[#18202A] text-white rounded-2xl p-5 shadow-md flex items-center justify-between gap-4">
         <div>
@@ -81,7 +105,7 @@ export default function ProfileView({ user, onLogout }: ProfileViewProps) {
           </p>
         </div>
         <a
-          href="http://localhost:5173"
+          href={import.meta.env.VITE_PORTAL_URL || "http://localhost:5173"}
           target="_blank"
           rel="noreferrer"
           className="px-4 py-2 rounded-xl bg-[#D95A1A] hover:bg-[#BF4C12] text-xs font-bold text-white shadow-md shadow-[#D95A1A]/30 flex items-center gap-1.5 shrink-0 transition-all"
@@ -100,6 +124,12 @@ export default function ProfileView({ user, onLogout }: ProfileViewProps) {
         <LogOut className="w-4 h-4" />
         <span>Terminar Sessão</span>
       </button>
+
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        phoneCell={user.cell}
+        onClose={() => setIsChangePasswordOpen(false)}
+      />
     </div>
   );
 }

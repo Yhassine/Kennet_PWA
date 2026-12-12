@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { User } from "@supabase/supabase-js";
 import Header from "./components/Header";
 import BottomNav from "./components/BottomNav";
 import AccommodationModal from "./components/AccommodationModal";
@@ -22,31 +23,94 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<GuestUser | null>(null);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [logoutError, setLogoutError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [isRecoveryFlow, setIsRecoveryFlow] = useState(false);
+  const isRecoveryFlowRef = useRef(false);
+  const inFlightResolveRef = useRef<{ userId: string; promise: Promise<void> } | null>(null);
 
-  useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setCurrentUser(
-        session?.user?.phone_confirmed_at ? toGuestUser(session.user) : null,
-      );
-      setIsLoadingAuth(false);
+  const updateRecoveryFlow = useCallback((active: boolean) => {
+    isRecoveryFlowRef.current = active;
+    setIsRecoveryFlow(active);
+  }, []);
+
+  const resolveAuthenticatedGuest = useCallback(async (user: User | null | undefined) => {
+    if (!user?.phone_confirmed_at) {
+      setCurrentUser(null);
+      return;
+    }
+
+    if (inFlightResolveRef.current?.userId === user.id) {
+      return inFlightResolveRef.current.promise;
+    }
+
+    const run = (async () => {
+      const metaRole = user.user_metadata?.tipo_usuario;
+      if (typeof metaRole === "string" && metaRole !== "hospede") {
+        await supabase.auth.signOut().catch(() => undefined);
+        setCurrentUser(null);
+        setAuthNotice("Esta aplicação é exclusiva para hóspedes. Use o Portal de Parceiros para aceder à sua conta.");
+        return;
+      }
+
+      let profileName: string | null = null;
+      try {
+        const { data } = await supabase
+          .from("profiles")
+          .select("nome, tipo_usuario")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        if (data) {
+          if (data.tipo_usuario && data.tipo_usuario !== "hospede") {
+            await supabase.auth.signOut().catch(() => undefined);
+            setCurrentUser(null);
+            setAuthNotice("Esta aplicação é exclusiva para hóspedes. Use o Portal de Parceiros para aceder à sua conta.");
+            return;
+          }
+          profileName = typeof data.nome === "string" ? data.nome : null;
+        }
+      } catch {
+        // Ignora erro de rede pontual ao consultar perfil e usa metadados da sessão confirmada.
+      }
+
+      setAuthNotice(null);
+      setCurrentUser(toGuestUser(user, profileName));
+    })().finally(() => {
+      if (inFlightResolveRef.current?.userId === user.id) {
+        inFlightResolveRef.current = null;
+      }
     });
 
-    void supabase.auth.getSession().then(({ data, error }) => {
+    inFlightResolveRef.current = { userId: user.id, promise: run };
+    return run;
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active || isRecoveryFlowRef.current) return;
+      void resolveAuthenticatedGuest(session?.user).finally(() => {
+        if (active) setIsLoadingAuth(false);
+      });
+    });
+
+    void supabase.auth.getSession().then(async ({ data, error }) => {
+      if (!active) return;
       if (error) {
         console.error("Falha ao carregar sessão do hóspede:", error.message);
         setCurrentUser(null);
-      } else {
-        setCurrentUser(
-          data.session?.user?.phone_confirmed_at
-            ? toGuestUser(data.session.user)
-            : null,
-        );
+      } else if (!isRecoveryFlowRef.current) {
+        await resolveAuthenticatedGuest(data.session?.user);
       }
-      setIsLoadingAuth(false);
+      if (active) setIsLoadingAuth(false);
     });
 
-    return () => subscription.unsubscribe();
-  }, []);
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [resolveAuthenticatedGuest]);
 
   const handleLogout = async () => {
     setLogoutError(null);
@@ -155,8 +219,15 @@ export default function App() {
     );
   }
 
-  if (!currentUser) {
-    return <GuestAuthView onLoginSuccess={setCurrentUser} />;
+  if (!currentUser || isRecoveryFlow) {
+    return (
+      <GuestAuthView
+        externalError={authNotice}
+        onClearExternalError={() => setAuthNotice(null)}
+        onRecoveryFlowChange={updateRecoveryFlow}
+        onLoginSuccess={(user) => resolveAuthenticatedGuest(user)}
+      />
+    );
   }
 
   return (
